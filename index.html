@@ -4,105 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Цифровой двойник стрелочного перевода</title>
+  <title>Реверс-инжиниринг AWS IoT TwinMaker — Стрелочный перевод ВСМ</title>
   <style>
-    :root {
-      font-family: 'Segoe UI', 'Noto Sans', system-ui, sans-serif;
-      color: #162f3d;
-      background: #eef2f5;
-      --ink: #162f3d;
-      --muted: #425d6b;
-      --line: #cbd7df;
-      --paper: #fbfcfd;
-      --panel: #123044;
-      --panel-line: #39586a;
-      --signal: #8be1cc;
-      --pending: #f3bd6b;
-      --green: #0c6254;
-      --amber: #784809;
-      --red: #942e39;
-      --heading: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'Arial Narrow', 'Segoe UI', sans-serif;
-      --mono: 'Consolas', 'Liberation Mono', monospace;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; }
-    h1, h2, h3, p { margin: 0; }
-    h1, h2, h3 { font-family: var(--heading); }
-    h1 { font-size: clamp(2.65rem, 6vw, 4.25rem); font-weight: 690; line-height: 1.02; letter-spacing: -.042em; }
-    h2 { font-size: clamp(1.4rem, 2.1vw, 1.75rem); line-height: 1.12; letter-spacing: -.025em; }
-    h3 { font-size: 1.09rem; line-height: 1.25; }
-    code, pre { font-family: var(--mono); }
-    button, input, select { font: inherit; }
-    a { color: var(--green); text-underline-offset: .19em; }
-    :where(a, button, input, select, pre, [tabindex]):focus-visible { outline: 3px solid #147ea1; outline-offset: 3px; }
-    [id] { scroll-margin-top: 18px; }
-
-    .shell { width: min(1160px, calc(100% - 64px)); margin-inline: auto; }
-    .topbar { background: #f8fafc; border-bottom: 1px solid var(--line); }
-    .topbar .shell { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; min-height: 64px; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--heading); font-size: 1rem; font-weight: 660; }
-    .brand-mark { flex: none; width: 21px; height: 21px; border: 2px solid #2d6277; border-radius: 50%; position: relative; }
-    .brand-mark::after { content: ''; position: absolute; inset: 5px; background: #2d6277; border-radius: 50%; }
-    .nav { display: flex; gap: 21px; }
-    .nav a { color: var(--muted); font-size: .86rem; font-weight: 650; text-decoration: none; }
-    .nav a:hover { color: var(--ink); text-decoration: underline; }
-    .source { justify-self: end; color: var(--muted); font-size: .82rem; text-align: right; }
-    main.shell { padding-block: 38px 62px; }
-    .subtitle { margin: 11px 0 23px; color: var(--muted); font-size: 1rem; line-height: 1.5; }
-
-    .grid { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(310px, 1fr); border: 1px solid #aabdca; border-radius: 14px; overflow: hidden; background: var(--paper); }
-    .scheme { min-width: 0; background: var(--panel); color: #f0f8fb; }
-    .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 18px 23px; }
-    .scheme h2 { font-size: 1.26rem; }
-    .object-id { display: inline-flex; align-items: center; gap: 7px; color: #c6dbe5; font-size: .78rem; }
-    .object-id code { padding: 3px 7px; color: #eef7fb; background: #254658; border-radius: 3px; }
-    .diagram { margin-inline: 23px; border-block: 1px solid var(--panel-line); }
-    canvas { display: block; width: 100%; height: 226px; }
-    .legend { display: flex; flex-wrap: wrap; gap: 7px 19px; padding: 15px 23px 16px; color: #d1e1e8; font-size: .76rem; }
-    .legend span { display: inline-flex; align-items: center; gap: 8px; }
-    .legend span::before { content: ''; width: 19px; border-top: 3px solid var(--signal); border-radius: 2px; }
-    .legend .requested::before { border-color: var(--pending); border-top-style: dashed; }
-
-    .controls { min-width: 0; padding: 21px 23px 23px; display: flex; flex-direction: column; gap: 13px; }
-    .controls h2 { font-size: 1.28rem; }
-    .reading { --reading-color: var(--green); background: #e4f2ed; border-left: 4px solid var(--reading-color); padding: 10px 11px 12px; min-height: 80px; }
-    .reading[data-tone='warning'] { --reading-color: var(--amber); background: #fff2d9; }
-    .reading[data-tone='error'] { --reading-color: var(--red); background: #f8e7eb; }
-    .reading[data-tone='neutral'] { --reading-color: var(--ink); background: #eaf0f4; }
-    .reading-label, .reading-detail { display: block; color: var(--muted); font-size: .8rem; line-height: 1.35; }
-    .reading-label { margin-bottom: 4px; }
-    .reading-value { display: block; font-family: var(--heading); font-size: 1.45rem; line-height: 1.1; color: var(--reading-color); }
-    .reading-detail { margin-top: 5px; }
-    .link-reading { color: var(--muted); font-size: .79rem; }
-    .link-reading::before { content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 7px 1px 0; border: 1px solid currentColor; border-radius: 50%; }
-    .link-reading[data-connected='true'] { color: var(--green); }
-    .link-reading[data-connected='true']::before { background: currentColor; }
-    .command-form { display: grid; gap: 7px; margin-top: auto; }
-    .route-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-    .route-button, .fault-button { min-height: 43px; padding: 6px 9px; border-radius: 5px; font-size: .87rem; font-weight: 670; cursor: pointer; }
-    .route-button { border: 1px solid #8ca4b3; background: #f7fafc; color: var(--ink); }
-    .route-button:hover:not(:disabled) { background: #e2ecf2; border-color: #4b7085; }
-    .route-button:disabled { color: #536877; background: #e9eef1; border-color: #b7c6cf; cursor: default; }
-    .route-button[aria-pressed='true'] { color: var(--green); background: #e1f1e9; border-color: #83af9f; }
-    .fault-button { min-height: 38px; border: 1px solid #d7b781; background: #fffbf3; color: var(--amber); }
-    .fault-button:hover:not(:disabled) { background: #fff0d4; }
-    .fault-button:disabled { opacity: .68; cursor: default; }
-    .error { padding: 8px 10px; border-left: 3px solid var(--red); background: #f8e7eb; color: var(--red); font-size: .82rem; }
-
-    .signal-chain { margin-top: 19px; }
-    .signal-chain h2 { font-size: 1.15rem; }
-    .roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 12px 0 0; }
-    .roles > div { position: relative; min-width: 0; padding: 12px 2px 2px; border-top: 2px solid #9eb4c3; }
-    .roles > div::before { content: ''; position: absolute; top: -5px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: #52798e; }
-    .roles > div:not(:last-child)::after { content: ''; position: absolute; top: -4px; right: -11px; width: 6px; height: 6px; border: solid #52798e; border-width: 2px 2px 0 0; transform: rotate(45deg); }
-    .roles dt { margin-bottom: 4px; font-size: .91rem; font-weight: 700; }
-    .roles dd { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.42; max-width: 37ch; }
-    .role-analogue { display: block; margin-top: 6px; color: var(--ink); }
-    .sensor-note { margin-top: 14px; padding: 11px 14px; border-left: 3px solid #52798e; background: #e1ebf0; }
-    .sensor-note h3 { font-size: 1rem; }
-    .sensor-note p { max-width: 78ch; margin-top: 4px; color: var(--muted); font-size: .83rem; line-height: 1.5; }
-
     .history { margin-top: 27px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
     .history .card-head { padding-block: 12px; }
     .history h2 { font-size: 1.25rem; }
@@ -122,22 +25,6 @@
     td:first-child { white-space: nowrap; width: 22%; color: var(--muted); font-variant-numeric: tabular-nums; }
     td:last-child { width: 20%; color: var(--muted); }
     td[colspan] { color: var(--muted); }
-
-    .section { margin-top: 43px; }
-    .section > h2 { font-size: clamp(1.65rem, 3.4vw, 2.38rem); }
-    .section-intro { margin: 9px 0 18px; max-width: 76ch; color: var(--muted); line-height: 1.55; font-size: .94rem; }
-    .explain-grid { display: grid; grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr); gap: 19px 27px; }
-    .explain { min-width: 0; padding: 12px 0 3px; border-top: 2px solid var(--line); }
-    .explain ol { margin: 9px 0 0; padding-left: 19px; color: var(--muted); font-size: .88rem; line-height: 1.55; max-width: 75ch; }
-    .explain li + li { margin-top: 7px; }
-    .explain strong { color: var(--ink); }
-    .mapping { padding: 15px 18px; background: #e1ebf0; border: 1px solid #c2d4df; border-radius: 7px; }
-    .model { margin: 8px 0 0; font-size: .84rem; }
-    .model div { display: grid; grid-template-columns: minmax(95px, .75fr) minmax(0, 1.5fr); gap: 8px; padding: 7px 0; border-bottom: 1px solid #bacdd9; }
-    .model div:last-child { border-bottom: 0; }
-    .model dt { color: var(--muted); }
-    .model dd { margin: 0; overflow-wrap: anywhere; }
-    .reference-links { display: flex; flex-wrap: wrap; gap: 8px 17px; margin-top: 12px; font-size: .85rem; font-weight: 650; }
 
     .query-card { padding: 19px 23px 23px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
     .query-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(145px, .75fr); gap: 12px; align-items: end; }
@@ -161,106 +48,310 @@
     .exchange h3 { margin-bottom: 7px; }
     .exchange pre { min-height: 11em; max-height: 19em; overflow: auto; margin: 0; padding: 12px; border-radius: 5px; background: var(--panel); color: #e0edf4; font-size: .78rem; line-height: 1.5; }
 
-    @media (max-width: 820px) {
-      .shell { width: calc(100% - 36px); }
-      .topbar .shell { grid-template-columns: 1fr auto; gap: 8px 14px; padding-block: 10px; }
-      .nav { grid-row: 2; grid-column: 1 / -1; gap: 17px; }
-      main.shell { padding-top: 26px; }
-      .grid { grid-template-columns: minmax(0, 1fr); }
-      canvas { height: 210px; }
-      .controls { padding: 16px 19px 19px; }
-      .trace { grid-template-columns: minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1.22fr); }
-      .trace > div { grid-column: 1 / -1; }
+:root {
+      --ink:#172e49; --muted:#50647c; --line:#d5e0ea; --blue:#2157d2; --green:#097057;
+      --red:#ac3d24; --panel:#19364f; --paper:#fff; --mono:Consolas,monospace;
+      font: 16px/1.52 "Segoe UI",system-ui,sans-serif; color:var(--ink); background:#f5f8fb;
     }
-
-    @media (max-width: 570px) {
-      .shell { width: calc(100% - 26px); }
-      h1 { font-size: clamp(2.15rem, 8.5vw, 2.75rem); }
-      .subtitle { margin-bottom: 16px; font-size: .91rem; }
-      .brand { gap: 6px; font-size: .9rem; }
-      .brand-mark { width: 17px; height: 17px; }
-      .brand-mark::after { inset: 4px; }
-      .source, .nav a { font-size: .76rem; }
-      .card-head, .legend, .trace, .query-card { padding-inline: 13px; }
-      .diagram { margin-inline: 13px; }
-      canvas { height: 178px; }
-      .roles { grid-template-columns: minmax(0, 1fr); gap: 0; margin-left: 3px; }
-      .roles > div { padding: 3px 0 12px 15px; border-top: 0; border-left: 2px solid #9eb4c3; }
-      .roles > div::before { top: 8px; left: -5px; }
-      .roles > div::after { display: none; }
-      .explain-grid, .exchange, .query-form { grid-template-columns: minmax(0, 1fr); }
-      .trace { gap: 10px 7px; }
-      .trace dl { padding-left: 6px; }
-      th, td { padding-inline: 8px; }
-      .section { margin-top: 34px; }
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    body,h1,h2,h3,p,dl,dd { margin:0 }
+    h1,h2,h3 { line-height:1.16; letter-spacing:-.035em; font-weight:700 }
+    h1 { font-size:clamp(2rem,3.6vw,3rem) }
+    h2 { font-size:clamp(1.55rem,2.45vw,2rem) }
+    h3 { font-size:1.18rem; letter-spacing:-.02em }
+    p { color:var(--muted) }
+    a { color:var(--blue); text-underline-offset:.2em; overflow-wrap:anywhere }
+    a:hover { color:#113c9c }
+    code,pre,.model dd { font: .93em/1.5 var(--mono); overflow-wrap:anywhere }
+    button,input,select { font:inherit }
+    button { background:white; color:var(--ink); border:1px solid #b8cadc; font-size:.94rem; font-weight:600; border-radius:9px; padding:10px 14px; cursor:pointer }
+    button:enabled:hover { border-color:var(--blue); background:#edf4ff }
+    button:disabled { opacity:.6; cursor:default }
+    .primary,.route-buttons button:enabled { background:var(--blue); border-color:var(--blue); color:white }
+    .primary:enabled:hover,.route-buttons button:enabled:hover { background:#1545b4 }
+    :focus-visible { outline:3px solid #d76b00; outline-offset:3px }
+    [id] { scroll-margin-top:22px }
+    .shell { width:min(1220px,92%); margin:auto }
+    .topbar { background:white; border-bottom:1px solid var(--line) }
+    .topbar .shell,.brand,nav,.source,.map-title,.legend,.legend span,.controls button,.actions,.compare-link { display:flex; align-items:center }
+    .topbar .shell { min-height:74px; justify-content:space-between; gap:18px }
+    .brand,nav a,.compare-link,.detector { text-decoration:none }
+    .brand { gap:11px; letter-spacing:-.04em; font-size:1.21rem; font-weight:720; color:var(--ink) }
+    nav { gap:clamp(14px,2vw,33px); font-size:.94rem; font-weight:600 }
+    nav a { color:var(--muted); padding:9px 0 }
+    .source,.map-title { gap:8px; font-size:.86rem; font-weight:600 }
+    .source { color:var(--muted) }
+    .icon { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0 }
+    main.shell { padding-block:clamp(26px,3.2vw,48px) 56px }
+    .lead,.section-intro { max-width:80ch; margin:13px 0 25px; font-size:1.08rem }
+    .bench { display:grid; grid-template-columns:minmax(0,1fr) clamp(360px,33%,398px); border:1px solid #cad9e3; border-radius:20px; overflow:hidden; background:white; box-shadow:0 6px 22px #24436208 }
+    .scheme { position:relative; min-height:375px; background:#e2f0f6; isolation:isolate }
+    .map-title,.legend,.detector { position:absolute; z-index:1 }
+    .map-title { top:20px; left:24px; font-size:.97rem }
+    canvas { display:block; position:absolute; inset:0; width:100%; height:100% }
+    .detector { left:25%; top:21%; transform:translate(-50%,-50%); font-size:.82rem; font-weight:600; background:#fff; padding:6px 10px; border-radius:7px; box-shadow:0 2px 6px #1f365322; color:var(--ink) }
+    .detector span { background:#dae9ff; color:#174bad; border-radius:50%; display:inline-block; text-align:center; margin-left:4px; width:17px; line-height:17px }
+    .legend { bottom:16px; left:24px; gap:22px; font-size:.8rem; color:#344b60; font-weight:550 }
+    .legend span { gap:7px }
+    .legend span:before { content:''; width:26px; border-top:4px solid var(--blue); border-radius:2px }
+    .legend span+span:before { border-top:4px dashed #c67409 }
+    .controls { display:flex; flex-direction:column; justify-content:center; padding:27px clamp(20px,2vw,32px); border-left:1px solid var(--line) }
+    .controls h2 { font-size:1.45rem }
+    .link-reading { font-size:.85rem; margin-top:8px; color:var(--red) }
+    .link-reading[data-connected="true"] { color:var(--green) }
+    .link-reading:before,#state-title:before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; margin-right:8px; vertical-align:2px }
+    .reading { padding-block:17px 19px; color:#566c80 }
+    #state-title { font-size:1.15rem; line-height:1.32; display:block }
+    #state-detail { margin-top:5px; font-size:.93rem; line-height:1.44 }
+    [data-tone=ok] { color:var(--green) }
+    [data-tone=warning] { color:#905008 }
+    [data-tone=error],#error { color:var(--red) }
+    .route-buttons { display:grid; grid-template-columns:1fr 1.16fr; gap:9px }
+    .controls button { justify-content:center; gap:8px; min-height:46px; padding-inline:6px }
+    .controls [aria-pressed=true] { opacity:1; background:#ebf2ff; color:#214caa; border-color:#aac4ef }
+    #fault { font-size:.88rem; color:#984418; margin-top:10px; border-color:#e2cbbd }
+    #fault:enabled:hover { background:#fff6f0 }
+    #error { font-size:.9rem; margin-top:10px }
+    .compare-link { align-self:center; justify-content:center; gap:8px; margin-top:18px; font-weight:650; font-size:.94rem }
+    .compare-link span { font-size:1.25rem }
+    .compare-link:hover { text-decoration:underline }
+    .section,.equipment,.history { margin-top:48px }
+    .equipment { margin-top:34px }
+    .equipment h2 { font-size:1.55rem }
+    .roles,.reconstruction { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(22px,3vw,50px) }
+    .roles { margin:24px 0 20px }
+    .roles article { display:grid; grid-template-columns:clamp(52px,5vw,75px) 1fr; align-items:start; gap:14px; position:relative }
+    .roles article+article:before { content:''; width:10px; height:10px; border:solid #869fb9; border-width:2px 2px 0 0; transform:rotate(45deg); position:absolute; top:19px; right:calc(100% + 1.35vw) }
+    .device { width:100% }
+    article p,.lab p,.more p,.history>p { margin-top:12px; font-size:.95rem; line-height:1.55 }
+    .roles .role { margin-top:4px; font-size:.87rem; font-weight:600; color:#20549c }
+    .roles .role+p { margin-top:8px }
+    summary { cursor:pointer; color:var(--blue); font-weight:600; font-size:.95rem; padding:8px 0 }
+    summary:hover { text-decoration:underline }
+    .columns { display:grid; grid-template-columns:1fr 1fr; gap:30px }
+    .more { border-block:1px solid var(--line); padding:6px 0 }
+    .more[open] { padding-bottom:20px }
+    .reconstruction { background:white; padding:28px; border-radius:15px; border:1px solid var(--line); gap:0 }
+    .reconstruction article { padding-inline:clamp(16px,2vw,32px); border-left:1px solid var(--line) }
+    .reconstruction article:first-child { padding-left:0; border:none }
+    .reconstruction article:last-child { padding-right:0 }
+    .model { margin-top:15px; font-size:.9rem }
+    .model div { display:flex; justify-content:space-between; flex-wrap:wrap; padding:4px 0; border-top:1px solid #e3eaf1; gap:4px }
+    .formula { display:block; margin-top:16px; font-size:1rem; color:#1648ac; font-weight:700 }
+    .lab { margin-top:20px; background:#e5efff; border-radius:16px; padding:clamp(18px,2.6vw,36px) }
+    .lab h2 { font-size:clamp(1.35rem,2vw,1.65rem) }
+    .lab p { color:#304e70; max-width:87ch }
+    #lab-guide { font-weight:600 }
+    .actions { margin:18px 0 10px; flex-wrap:wrap; gap:12px 18px; font-size:.93rem }
+    #lab-output { background:white; border-radius:12px; padding:20px; margin-block:24px 14px }
+    #lab-output h3 { font-size:1rem; margin-bottom:14px }
+    #lab-output .table-wrap { max-height:none }
+    .difference td:last-child { background:#fff5df; color:#844400 }
+    .difference td:last-child small { color:#844400 }
+    .reconstruction article { display:flex; flex-direction:column; align-items:stretch }
+    .reconstruction .formula { margin-top:auto; padding-top:14px }
+    .comparison tr td,.comparison tr th { width:33.33%; color:var(--ink); vertical-align:top; padding:12px }
+    .comparison tr td:first-child { white-space:normal }
+    .comparison small { display:block; font-size:.8rem; margin-top:4px; color:var(--muted) }
+    #lab-output details { margin-top:10px }
+    #protocol { white-space:pre-wrap; font-size:.86rem; max-height:360px; overflow:auto; background:#f0f5fa; padding:16px }
+    .history .card-head { padding:22px 23px 0 }
+    .history>p { padding:0 23px 20px; max-width:90ch }
+    .history .card-head h2 { font-size:1.52rem }
+    footer { margin-top:30px; color:var(--muted); font-size:.9rem }
+    @media(max-width:1050px){
+      .topbar .shell { flex-wrap:wrap; gap:4px 15px; padding-top:14px }
+      nav { order:3; width:100%; flex-wrap:wrap; gap:0 25px; padding-block:4px }
+      .roles article { display:block }
+      .roles article+article:before { right:calc(100% + 10px) }
+      .device { width:64px; margin-bottom:8px }
+      .reconstruction { padding:20px }
+    }
+    @media(max-width:900px){
+      .bench,.columns,.reconstruction { grid-template-columns:minmax(0,1fr) }
+      .controls { border:none; padding:22px }
+      .scheme { min-height:clamp(285px,55vw,380px) }
+      .controls h2 { font-size:1.35rem }
+      .columns { gap:2px }
+      .reconstruction article { border:none; padding:0 }
+      .reconstruction article+article { border-top:1px solid var(--line); padding-top:18px; margin-top:18px }
+      .model { max-width:420px }
+      .trace { grid-template-columns:1fr 1fr }
+    }
+    @media(max-width:700px){
+      .shell { width:calc(100% - 30px) }
+      .brand { font-size:1rem; gap:6px }
+      .brand svg { width:30px; height:30px }
+      .source { font-size:.74rem; gap:4px; max-width:120px; line-height:1.25 }
+      nav { gap:0 15px; font-size:.82rem }
+      nav a { padding:5px 0 }
+      .roles,.exchange,.query-form { grid-template-columns:minmax(0,1fr) }
+      .roles article { display:grid; grid-template-columns:56px 1fr }
+      .device { width:100% }
+      .roles article+article:before { display:none }
+      .map-title { left:14px; top:10px; font-size:.83rem }
+      .legend { bottom:12px; gap:12px; font-size:.7rem; left:12px }
+      .legend span { gap:4px }
+      .legend span:before { width:16px }
+      .detector { font-size:.73rem; padding:4px 6px }
+      .lead,.section-intro { font-size:1rem; margin:12px 0 18px }
+      .section,.history { margin-top:34px }
+      .controls,.query-card { padding:18px 14px }
+      .trace { padding:14px; gap:12px }
+      th,td { padding:8px; font-size:.8rem; overflow-wrap:anywhere }
+      .lab { padding:15px }
+      #lab-output { padding:10px }
+      .comparison tr th,.comparison tr td { padding:8px 3px; font-size:.78rem }
+      .comparison small { font-size:.71rem }
+      .history .card-head { padding:18px 14px 0 }
+      .history>p { padding:0 14px 15px }
+    }
+    @media(max-width:375px){
+      .brand { font-size:.91rem }
+      .source .icon { display:none }
+      .detector { left:27% }
+      .route-buttons button { font-size:.85rem }
+      .legend { font-size:.64rem }
+      .comparison tr th,.comparison tr td { font-size:.74rem }
+      .trace { grid-template-columns:1fr }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="shell">
-      <div class="brand"><span aria-hidden="true" class="brand-mark"></span>Цифровой двойник ВСМ</div>
-      <nav class="nav" aria-label="Разделы стенда">
-        <a href="#monitor">Мониторинг</a>
-        <a href="#architecture">Архитектура</a>
-        <a href="#experiment">Запрос истории</a>
+      <a class="brand" href="#monitor">
+        <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#2157d2"/><g fill="none" stroke="white" stroke-width="3.3" stroke-linecap="round"><path d="M10 30 16 10M20 30C21 22 25 17 32 13M21 21 23 10"/><path stroke-width="2" d="m10 25 12 0m-9-7h11m-10-5h11"/></g></svg>
+        Лаборатория ВСМ
+      </a>
+      <nav aria-label="Разделы стенда">
+        <a href="#monitor">Стенд</a>
+        <a href="#architecture">Реверс-инжиниринг</a>
+        <a href="#equipment">Оборудование</a>
+        <a href="#journal">Журнал</a>
+        <a href="#experiment">API</a>
       </nav>
-      <p class="source" id="source-label">Симуляция в браузере</p>
+      <p class="source"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6m-3-4v4"/></svg><span id="source-label">Симуляция в браузере</span></p>
     </div>
   </header>
-  <main class="shell">
-    <h1 id="monitor">Стрелочный перевод</h1>
-    <p class="subtitle">Выбери маршрут и дождись подтверждения от контроллера.</p>
+  <main class="shell" id="monitor">
+    <h1>Реверс-инжиниринг AWS IoT TwinMaker</h1>
+    <p class="lead">Почему одно и то же событие может исчезнуть из истории стрелки? Задай маршрут и сравни, как стенд и открытый коннектор AWS отбирают данные по времени.</p>
 
-    <div class="grid">
-      <section class="scheme" aria-labelledby="diagram-title">
-        <div class="card-head">
-          <h2 id="diagram-title">Схема путей</h2>
-          <span class="object-id">Объект <code>turnout-01</code></span>
-        </div>
-        <div class="diagram">
-          <canvas id="track" role="img" aria-label="Схема стрелочного перевода">Схема стрелочного перевода.</canvas>
-        </div>
-        <div class="legend">
-          <span class="confirmed">Маршрут подтверждён</span>
-          <span class="requested">Маршрут задан, подтверждения нет</span>
-        </div>
-      </section>
-
-      <section class="controls" aria-labelledby="controls-title">
-        <h2 id="controls-title">Пульт управления</h2>
-        <div class="reading" id="reading" data-tone="neutral" role="status" aria-atomic="true">
-          <span class="reading-label">Состояние двойника</span>
-          <strong class="reading-value" id="state-title">Загрузка данных…</strong>
-          <p class="reading-detail" id="state-detail"></p>
-        </div>
+    <section class="bench" aria-label="Интерактивная модель стрелки">
+      <div class="scheme">
+        <div class="map-title"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="m3 7 9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Цифровой двойник</div>
+        <canvas id="track" role="img" aria-label="Схема стрелочного перевода">Схема стрелочного перевода.</canvas>
+        <a class="detector" href="#sensor-info">Датчик положения <span>?</span></a>
+        <div class="legend"><span>Подтверждено</span><span>Без подтверждения</span></div>
+      </div>
+      <div class="controls">
+        <h2>Стрелочный перевод № 1</h2>
         <p class="link-reading" id="controller-link" hidden></p>
-        <div class="command-form">
-          <div class="route-buttons" role="group" aria-label="Выбор маршрута">
-            <button type="button" class="route-button" id="straight" aria-pressed="false" disabled>Прямо</button>
-            <button type="button" class="route-button" id="diverging" aria-pressed="false" disabled>На боковой</button>
-          </div>
-          <button type="button" class="fault-button" id="fault" disabled>Сымитировать сбой подтверждения</button>
+        <div class="reading" id="reading" data-tone="neutral" role="status" aria-atomic="true">
+          <strong id="state-title">Загрузка данных…</strong>
+          <p id="state-detail"></p>
         </div>
-        <p id="error" class="error" role="alert" hidden></p>
-      </section>
-    </div>
-
-    <section class="signal-chain" aria-labelledby="chain-title">
-      <h2 id="chain-title">Роли на стенде и на железной дороге</h2>
-      <dl class="roles">
-        <div><dt>Браузер</dt><dd>Запускает учебный перевод и показывает состояние стрелки.<span class="role-analogue">В реальной системе для наблюдения служит <strong>экран мониторинга</strong>.</span></dd></div>
-        <div><dt>Raspberry Pi 4</dt><dd>Обменивается данными по USB и ведёт журнал в SQLite.<span class="role-analogue">На линии данные собирает <strong>шлюз телеметрии</strong>, а хранит <strong>сервер мониторинга</strong>.</span></dd></div>
-        <div><dt>Piranha Uno</dt><dd>Программно генерирует начало перевода, подтверждение и <code>HEARTBEAT</code>.<span class="role-analogue">На линии сигналы положения передаёт <strong>аппаратура контроля стрелки</strong>.</span></dd></div>
-      </dl>
-      <aside class="sensor-note" aria-labelledby="sensor-title">
-        <h3 id="sensor-title">Где находится датчик положения?</h3>
-        <p>На реальной стрелке привод перемещает остряки, а устройства контроля фиксируют их конечное положение. В стенде Piranha Uno имитирует показания этих устройств. ESP32 мог бы выполнять ту же роль. <a href="https://www.voestalpine.com/railway-systems/en/products/ah950-point-machine/" target="_blank" rel="noopener">Пример привода с контролем положения</a></p>
-      </aside>
+        <div class="route-buttons" role="group" aria-label="Выбор маршрута">
+          <button type="button" id="straight" aria-pressed="false" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-6 6 6-6 6 6"/></svg>Прямо</button>
+          <button type="button" id="diverging" aria-pressed="false" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21v-3c0-4 3-5 6-8l7-7M9 3h9v9"/></svg>На боковой</button>
+        </div>
+        <button type="button" id="fault" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 2 18q-1 2 2 2h16q3 0 2-2L14 4Q12 1 10 4ZM12 9v4m0 3v.4"/></svg>Сымитировать сбой подтверждения</button>
+        <p id="error" role="alert" hidden></p>
+        <a class="compare-link" href="#lab">Сравнить с примером AWS <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
-    <section class="history" aria-labelledby="history-title">
+    <section class="equipment" id="equipment" aria-labelledby="equipment-title">
+      <h2 id="equipment-title">Как сигнал доходит до экрана</h2>
+      <div class="roles">
+        <article class="sensor-note">
+          <svg class="device" viewBox="0 0 84 66" aria-hidden="true">
+            <path fill="#196caa" d="M9 5h63l6 7v44l-6 5H9z"/><g fill="#112d48"><rect x="17" y="8" width="26" height="6" rx="1"/><rect x="46" y="8" width="26" height="6" rx="1"/><rect x="24" y="52" width="46" height="6" rx="1"/><rect x="32" y="33" width="35" height="13" rx="2"/><rect x="4" y="42" width="17" height="12" rx="2"/></g>
+            <path stroke="#e4e9ee" stroke-width="2" stroke-dasharray="1.5 3" d="M20 11h51M27 55h42M34 32h32m-32 15h32"/><path fill="#c4d6e1" d="M2 17h20v17H2z"/><path fill="#819ab1" d="M2 18h4v15H2z"/><circle fill="#eeeeea" cx="32" cy="22" r="5"/><circle fill="#ffc338" cx="45" cy="23" r="2.5"/><path fill="none" stroke="#89c7e2" stroke-width="2" d="M53 21c5-9 11 10 16 1s-11-3-11 2-8 2-5-3z"/>
+          </svg>
+          <div><h3>Piranha Uno</h3><p class="role">Имитатор датчика положения</p>
+          <p>Piranha Uno имитирует показания путевого датчика. На стрелке такой датчик проверяет конечное положение остряков — подвижных рельсов. В стенде эту роль может взять на себя и ESP32.</p></div>
+        </article>
+        <article>
+          <svg class="device" viewBox="0 0 84 66" aria-hidden="true">
+            <rect x="3" y="6" width="75" height="54" rx="5" fill="#348563"/><rect x="10" y="9" width="47" height="7" rx="1" fill="#183841"/><path stroke="#fcd565" stroke-width="5" stroke-dasharray="1.5 2.2" d="M12 12h43"/><g fill="#c3d2dc"><path d="M62 10h20v13H62zm0 15h20v14H62zm-2 16h22v16H60zM9 53h11v10H9zm17 0h8v9h-8zm12 0h8v9h-8z"/><rect x="19" y="23" width="20" height="20" rx="2"/></g><path stroke="#85b8a0" stroke-width="2" d="M6 20h11v7M5 45h10l9 5h26M42 25h11v10"/><path fill="#1b3b43" d="M45 32h11v11H45zM8 26h5v14H8z"/><path fill="#7991a8" d="M77 11h5v11h-5zm0 16h5v11h-5zm0 15h5v13h-5z"/><circle cx="54" cy="53" r="2.5" fill="#fff099"/>
+          </svg>
+          <div><h3>Raspberry Pi 4</h3><p class="role">Шлюз и сервер мониторинга</p>
+          <p>На линии шлюз собирал бы сигналы путевого оборудования. На стенде «малина» получает их по USB, ставит метки времени и хранит журнал в SQLite.</p></div>
+        </article>
+        <article>
+          <svg class="device" viewBox="0 0 84 66" aria-hidden="true">
+            <path stroke="#8197ad" stroke-width="6" d="M42 44v14M25 59h34"/><rect x="4" y="5" width="76" height="46" rx="5" fill="#233e55"/><rect x="8" y="9" width="68" height="36" rx="2" fill="#e0f0f6"/><path stroke="#809eb8" stroke-width="3" fill="none" d="M14 21h55"/><path stroke="#2157d2" stroke-width="3" fill="none" d="M14 21h16c13 0 16 14 30 14h9"/><circle fill="#2157d2" cx="31" cy="21" r="4"/>
+          </svg>
+          <div><h3>Браузер</h3><p class="role">Рабочее место инженера</p>
+          <p>Инженер видит, какое положение подтверждено и когда пришёл сигнал. Кнопки запускают учебные сценарии. К системе управления движением стенд не подключён.</p></div>
+        </article>
+      </div>
+      <details class="more" id="sensor-info">
+        <summary>Где на стрелке стоит настоящий датчик и что означает HEARTBEAT?</summary>
+        <div class="columns">
+          <p>Привод перемещает остряки — подвижные рельсы стрелки. Например, <a href="https://www.voestalpine.com/railway-systems/en/products/epd-4-end-position-detector/">детектор EPD 4.0</a> устанавливают рядом с рельсами на шпалах. Он контролирует положение обоих остряков. У <a href="https://www.voestalpine.com/railway-systems/en/products/ah950-point-machine/">привода AH950</a> есть собственный модуль контроля. Это примеры оборудования, конкретная линия ВСМ здесь не моделируется.</p>
+          <p>Физического датчика на стенде нет. Плата сообщает о начале перевода (<code>MOVING</code>) и имитирует конечный сигнал (<code>CONFIRMED</code>). Раз в секунду она отдельно передаёт <code>HEARTBEAT</code>. По нему Pi проверяет связь. Плата может отвечать, даже если положение осталось неизвестным.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="section" id="architecture" aria-labelledby="architecture-title">
+      <h2 id="architecture-title">Как восстановить логику TwinMaker</h2>
+      <p class="section-intro">У цифрового двойника есть свойство switchState — состояние стрелки. Чтобы выяснить, как получить его историю, сопоставим описание API, исходный код коннектора и реализацию на стенде.</p>
+      <div class="reconstruction">
+        <article><h3>Что видно из API</h3>
+          <p>В <a href="https://docs.aws.amazon.com/iot-twinmaker/latest/apireference/API_GetPropertyValueHistory.html">GetPropertyValueHistory</a> клиент задаёт адрес свойства и период. В ответ приходят адрес и пары «время, значение». Клиенту не нужно знать имя таблицы.</p>
+          <dl class="model">
+            <div><dt>Рабочая область</dt><dd>vsm-stand</dd></div>
+            <div><dt>Сущность</dt><dd>turnout-01</dd></div>
+            <div><dt>Компонент</dt><dd>telemetry</dd></div>
+            <div><dt>Свойство</dt><dd>switchState</dd></div>
+          </dl>
+        </article>
+        <article><h3>Что раскрывает код</h3>
+          <p>В <a href="https://docs.aws.amazon.com/iot-twinmaker/latest/guide/time-series-data-connectors-example.html">примере Cookie Factory</a> история хранится отдельно. Коннектор — это программа, которая переводит запрос свойства в запрос к источнику данных.</p>
+          <p>В методе <a id="connector-source" href="https://github.com/aws-samples/aws-iot-twinmaker-samples/blob/db59a26c0eaf30791e7d575ad8b22b6cdc475480/src/modules/timestream_telemetry/lambda_function/udq_data_reader.py#L39-L76">TimestreamReader.entity_query</a> видны внешние идентификаторы объекта, отбор показаний по имени и фильтр времени. Строки 64–65 исключают левую границу.</p>
+          <code class="formula">начало &lt; время ≤ конец</code>
+        </article>
+        <article><h3>Как это работает на Pi</h3>
+          <p>На Pi метод <code>Bench.read_history</code> проверяет адрес стрелки и выбирает из журнала строки со значением. Команды и события USB остаются за пределами свойства.</p>
+          <p>Стенд поддерживает один адрес свойства. В запросе <code>POST /api/history</code> поле <code>workspaceId</code> находится в JSON. В AWS оно входит в URL. В SQL стенда обе границы включены.</p>
+          <code class="formula">начало ≤ время ≤ конец</code>
+        </article>
+      </div>
+      <section class="lab" id="lab" aria-labelledby="lab-title">
+        <h2 id="lab-title">Что изменится, если сдвинуть начало запроса на 1 мс?</h2>
+        <p><strong>Гипотеза.</strong> У перевода есть два события — начало движения и итог. Если запросить историю ровно с начала движения, стенд вернёт оба события, а по правилу коннектора останется только итог. Сдвинем начало на 1 мс назад — выборки должны совпасть.</p>
+        <p>Для сравнения применим <a href="#architecture">условие из кода AWS</a> к тем же двум событиям. Оба расчёта выполняются локально.</p>
+        <p id="lab-guide" role="status"></p>
+        <div class="actions"><button class="primary" type="button" id="run-lab" disabled>Проверить гипотезу</button><a id="start-lab" href="#monitor">Перейти к стрелке</a><button id="download" type="button" hidden>Скачать протокол JSON</button></div>
+        <div id="lab-output" hidden>
+          <h3 id="lab-caption"></h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Результат эксперимента">
+            <table class="comparison">
+              <thead><tr><th>Начало запроса</th><th>Стенд</th><th>Расчёт по коду AWS</th></tr></thead>
+              <tbody id="comparisons"></tbody>
+            </table>
+          </div>
+          <p id="conclusion" role="status"></p>
+          <p id="implication"><strong>Зачем это учитывать?</strong> Представь, что инженер выгружает историю по часам. Событие ровно в 12:00 попадёт в обе соседние выгрузки стенда. По правилу коннектора оно попадёт только в ту, которая заканчивается в полдень.</p>
+          <details><summary>Посмотреть запросы, ответы и расчёт</summary><pre id="protocol" tabindex="0"></pre></details>
+        </div>
+        <details class="method"><summary>Методика и границы вывода</summary>
+          <p>Зафиксируем две записи последнего перевода — начало движения и итог. Изменяем только начало запроса. Конец всегда совпадает с итогом. Сверяем адрес, число, порядок, время и значение точек. В контрольном запросе начало на 1 мс раньше движения. В третьем запросе обе границы совпадают с итогом.</p>
+          <p>Браузер трижды читает историю стенда. Отдельно он применяет условие из открытого коннектора к двум событиям этой же команды. Источник общий, поэтому опыт проверяет правила отбора, а не достоверность датчика. Время соответствует регистрации событий, погрешность измерения механики не исследуется.</p>
+          <p>Для запроса с равными границами мы вычисляем результат фильтра. Примет ли облачный сервис такой запрос, в опыте не проверяется.</p>
+          <p>Это реверс-инжиниринг по публичному API и исходному коду одного коннектора. Закрытая реализация TwinMaker остаётся неизвестной. Запросы в AWS не отправляются. Модель ограничена одной стрелкой и строковым свойством, без интерполяции и постраничной выдачи.</p>
+        </details>
+      </section>
+    </section>
+
+    <section class="history" id="journal" aria-labelledby="history-title">
       <div class="card-head"><h2 id="history-title">Журнал стенда</h2></div>
+      <p id="journal-help">При сбое Pi ждёт подтверждения 3 секунды. При отключении USB или после 2,5 секунды без сигнала связи он помечает телеметрию как недоступную. Это настройки учебного стенда. Чтобы проверить потерю связи, отсоедини USB платы от Pi, затем подключи снова и задай маршрут.</p>
       <div class="trace" aria-label="События последней команды">
         <div><h3>Последняя команда</h3><small id="trace-route">Пока без команд</small></div>
         <dl><dt id="trace-command-label">Принята сервером</dt><dd id="trace-command">—</dd></dl>
@@ -275,53 +366,8 @@
       </div>
     </section>
 
-    <section class="section" id="architecture" aria-labelledby="architecture-title">
-      <h2 id="architecture-title">Архитектура и реверс-инжиниринг TwinMaker</h2>
-      <p class="section-intro">По открытым материалам AWS восстановили, как TwinMaker связывает свойство объекта с историей измерений. В стенде эту схему проверяем на данных из SQLite.</p>
-      <div class="explain-grid">
-        <article class="explain">
-          <h3>Откуда берётся состояние</h3>
-          <ol>
-            <li><strong>Команда на стенде.</strong> Браузер передаёт Pi запрос на виртуальный перевод. На реальной линии стрелками управляет система сигнализации и централизации, а экран мониторинга показывает поступившее состояние.</li>
-            <li><strong>Нет подтверждения.</strong> Если контроллер продолжает присылать <code>HEARTBEAT</code>, но результата нет 3 секунды, Pi записывает, что положение не подтверждено.</li>
-            <li><strong>Потеря связи.</strong> При отключении USB или после 2,5 секунды без <code>HEARTBEAT</code> Pi показывает время последнего подтверждения. Текущее положение считается неизвестным.</li>
-          </ol>
-        </article>
-        <article class="mapping">
-          <h3>Один адрес для истории стрелки</h3>
-          <dl class="model">
-            <div><dt>Рабочая область</dt><dd><code>vsm-stand</code> — модель стенда</dd></div>
-            <div><dt>Сущность</dt><dd><code>turnout-01</code> — виртуальная стрелка</dd></div>
-            <div><dt>Компонент</dt><dd><code>telemetry</code> — данные стрелки</dd></div>
-            <div><dt>Свойство</dt><dd><code>switchState</code> — состояния с метками времени</dd></div>
-            <div><dt>Источник</dt><dd>Локальный журнал SQLite</dd></div>
-          </dl>
-        </article>
-        <article class="explain">
-          <h3>Что восстановили по источникам AWS</h3>
-          <ol>
-            <li>Из <strong>GetPropertyValueHistory</strong> взяли поля адреса свойства, границы интервала, порядок выдачи и формат точек.</li>
-            <li>Из <strong>Cookie Factory</strong> взяли принцип отделения модели объекта от хранилища. Данные запрашиваются по свойству объекта, а чтение выполняется из источника.</li>
-            <li>Проверяем эту часть контракта на стенде. <code>POST /api/history</code> выбирает записи <code>switchState</code> по времени. В AWS <code>workspaceId</code> передаётся в URL, а на стенде — в JSON.</li>
-          </ol>
-          <p class="reference-links">
-            <a href="https://docs.aws.amazon.com/iot-twinmaker/latest/apireference/API_GetPropertyValueHistory.html" target="_blank" rel="noopener">Контракт AWS</a>
-            <a href="https://docs.aws.amazon.com/iot-twinmaker/latest/guide/time-series-data-connectors-example.html" target="_blank" rel="noopener">Пример Cookie Factory</a>
-          </p>
-        </article>
-        <article class="explain">
-          <h3>Как проверить результат</h3>
-          <ol>
-            <li><strong>Состав истории.</strong> У обычного перевода есть начало и подтверждение. При сбое вместо подтверждения в истории будет состояние <code>unconfirmed_…</code>.</li>
-            <li><strong>Границы запроса.</strong> Запроси всю последнюю команду, затем только её итог. Сопоставь число точек и их время.</li>
-            <li><strong>Потеря USB.</strong> Она появляется в журнале связи. История <code>switchState</code> сохраняет ранее полученные состояния стрелки.</li>
-          </ol>
-        </article>
-      </div>
-    </section>
-
     <section class="section" id="experiment" aria-labelledby="experiment-title">
-      <h2 id="experiment-title">Запрос истории свойства</h2>
+      <h2 id="experiment-title">Запрос истории свойства switchState</h2>
       <p class="section-intro" id="query-mode">Выбери интервал, чтобы увидеть запрос и ответ.</p>
       <div class="query-card">
         <form class="query-form" id="history-form">
@@ -345,6 +391,7 @@
         </div>
       </div>
     </section>
+    <footer>Владислав Горбунов · Магистратура «ИТ-инженер ВСМ» · Локальный прототип без подключения к AWS</footer>
   </main>
 
   <script>
@@ -358,12 +405,12 @@
     const workspaceId = 'vsm-stand';
     const routes = { straight: 'Прямой', diverging: 'Боковой' };
     const readings = {
-      straight: { title: 'Прямой ход', detail: 'Положение подтверждено', tone: 'ok', route: 'straight', confirmed: true },
-      diverging: { title: 'Боковой ход', detail: 'Положение подтверждено', tone: 'ok', route: 'diverging', confirmed: true },
+      straight: { title: 'Прямой ход', detail: 'Положение подтверждено. Попробуй сменить маршрут или вызвать сбой.', tone: 'ok', route: 'straight', confirmed: true },
+      diverging: { title: 'Боковой ход', detail: 'Положение подтверждено. Попробуй сменить маршрут или вызвать сбой.', tone: 'ok', route: 'diverging', confirmed: true },
       moving_straight: { title: 'Перевод выполняется', detail: 'Задан прямой маршрут', tone: 'warning', route: 'straight' },
       moving_diverging: { title: 'Перевод выполняется', detail: 'Задан боковой маршрут', tone: 'warning', route: 'diverging' },
-      unconfirmed_straight: { title: 'Положение не подтверждено', detail: 'Нет подтверждения прямого хода', tone: 'error', route: 'straight' },
-      unconfirmed_diverging: { title: 'Положение не подтверждено', detail: 'Нет подтверждения бокового хода', tone: 'error', route: 'diverging' }
+      unconfirmed_straight: { title: 'Положение не подтверждено', detail: 'Задан прямой путь. За 3 секунды подтверждение не поступило.', tone: 'error', route: 'straight' },
+      unconfirmed_diverging: { title: 'Положение не подтверждено', detail: 'Задан боковой путь. За 3 секунды подтверждение не поступило.', tone: 'error', route: 'diverging' }
     };
     const emptyReading = { title: 'Нет данных', detail: 'Задайте маршрут, чтобы начать', tone: 'neutral' };
     const timeFormat = new Intl.DateTimeFormat('ru-RU', {
@@ -449,118 +496,144 @@
       elements.source.textContent = 'Стенд на Raspberry Pi';
       elements.controllerLink.hidden = false;
     } else {
+      document.querySelector('#journal-help').textContent='В этой демонстрации события хранятся до перезагрузки страницы. Проверить отключение USB можно на Raspberry Pi. При пропаже связи с платой сервер помечает положение как неизвестное.';
       document.querySelector('#trace-command-label').textContent = 'Принята симулятором';
     }
     query.mode.textContent = useStand
       ? 'Запрос POST /api/history читает данные из SQLite на Raspberry Pi. Вводи местное время. В JSON оно указано в UTC.'
       : 'Симулятор читает историю из памяти браузера. Вводи местное время. В JSON оно указано в UTC. Для доступа к SQLite открой страницу с Raspberry Pi.';
 
-    function drawTrack() {
-      const { width, height } = elements.canvas.getBoundingClientRect();
-      if (!chart || !width || !height) return;
-      const pixelRatio = window.devicePixelRatio || 1;
-      elements.canvas.width = Math.round(width * pixelRatio);
-      elements.canvas.height = Math.round(height * pixelRatio);
-      chart.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-      const compact = width < 420;
-      const inset = compact ? 12 : 23;
-      const left = inset;
-      const right = width - inset;
-      const fork = width * 0.34;
-      const curveEnd = width * 0.78;
-      const span = curveEnd - fork;
-      const throughY = height * 0.35;
-      const branchY = height * 0.73;
-      const active = latestReading.route;
-      const signal = latestReading.confirmed ? '#8be1cc' : '#f3bd6b';
-
-      function path(route, start, offset = 0) {
-        chart.beginPath();
-        chart.moveTo(start, throughY + offset);
-        if (route === 'straight') {
-          chart.lineTo(right, throughY + offset);
-          return;
+function drawTrack() {
+      const {width:w,height:h}=elements.canvas.getBoundingClientRect();
+      if (!chart || !w || !h) return;
+      const pixelRatio=window.devicePixelRatio||1, c=chart;
+      elements.canvas.width=Math.round(w*pixelRatio);
+      elements.canvas.height=Math.round(h*pixelRatio);
+      c.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+      const small=w<540, scale=Math.min(w/670,h/360), s=Math.max(.62,scale);
+      const active=latestReading.route, confirmed=latestReading.confirmed;
+      const signal=confirmed?'#2157d2':'#c96a00';
+      let seed=512;
+      function rand(){ seed=seed*16807%2147483647; return seed/2147483647 }
+      function line(points,color,weight,dashes=[]){
+        c.beginPath();
+        for(const [x,y] of points)c.lineTo(x,y);
+        c.strokeStyle=color; c.lineWidth=weight; c.lineJoin='round';
+        c.setLineDash(dashes); c.stroke(); c.setLineDash([]);
+      }
+      function poly(points,color){
+        c.beginPath();
+        for(const [x,y] of points)c.lineTo(x,y);
+        c.fillStyle=color; c.fill();
+      }
+      function oval(x,y,rx,ry,color){
+        c.beginPath(); c.ellipse(x,y,rx,ry,0,0,2*Math.PI); c.fillStyle=color; c.fill();
+      }
+      // The two centrelines share one approach and diverge after the switch toe.
+      const fork=.34*w, span=w-fork;
+      function yAt(x,branch=false){
+        const t=Math.min(1,Math.max(0,(x-fork)/span));
+        const offset=t<.45 ? t*t/.9 : t-.225;
+        return h*(.703-.45*x/w+(branch ? .60*offset : 0));
+      }
+      function rail(branch,offset,color,width,dashes=[]){
+        const path=[];
+        for(let x=branch?fork:-10;x<w+12;x+=2)path.push([x,yAt(x,branch)+offset*s]);
+        line(path,color,width*s,dashes);
+      }
+      function both(offset,color,width){
+        for(const branch of [false,true])rail(branch,offset,color,width);
+      }
+      const ground=c.createLinearGradient(0,0,0,h);
+      ground.addColorStop(0,'#e1f1ed'); ground.addColorStop(.55,'#c7e0ce'); ground.addColorStop(1,'#deeee9');
+      c.fillStyle=ground; c.fillRect(0,0,w,h);
+      for(let i=0;i<140;i++){
+        const x=w*rand(),y=h*rand(),r=(4+rand()*75)*s;
+        oval(x,y,r,r*.32,rand()<.5?'#fefffb21':'#81b79a14');
+      }
+      for(let i=0;i<440;i++){
+        const x=w*rand(),y=h*rand();
+        if(i%4===0)line([[x-3*s,y-3*s],[x,y],[x+2*s,y-5*s]],'#548d722e',1.3*s);
+        else oval(x,y,(1+2*rand())*s,1.1*s,rand()>.4?'#ffffff68':'#347e6629');
+      }
+      function pine(x,y,z){
+        const k=z*s;
+        oval(x+7*k,y,17*k,4*k,'#37655121');
+        line([[x,y],[x,y-20*k]],'#655447',4*k);
+        const palette=rand()>.5?['#458775','#25635b','#70a88a']:['#609c77','#42836a','#90bb85'];
+        for(let j=0;j<3;j++){
+          const r=(13-2*j)*k,base=y-(7+j*10)*k,tip=base-(23-j*2)*k;
+          poly([[x-r,base],[x,tip],[x+r,base],[x,base+4*k]],palette[0]);
+          poly([[x,tip],[x+r,base],[x,base+4*k],[x+2*k,base-5*k]],palette[1]);
+          poly([[x-r,base],[x,tip],[x-r*.42,base-2*k]],palette[2]);
         }
-        chart.lineTo(fork, throughY + offset);
-        chart.bezierCurveTo(fork + span / 3, throughY + offset, fork + span * 2 / 3, branchY + offset, curveEnd, branchY + offset);
-        chart.lineTo(right, branchY + offset);
       }
-
-      function stroke(color, weight, dashes = []) {
-        chart.strokeStyle = color;
-        chart.lineWidth = weight;
-        chart.lineCap = 'round';
-        chart.lineJoin = 'round';
-        chart.setLineDash(dashes);
-        chart.stroke();
-        chart.setLineDash([]);
+      for(const [x,y,z] of [[.02,.47,.86],[.06,.45,1.23],[.11,.48,.73],[.48,.24,.72],[.54,.21,1.2],[.58,.24,.86],[.63,.2,.64],[.94,.94,.96],[1,.96,1.23],[.87,.92,.6],[.14,.88,.86],[.07,.9,1.32],[.19,.84,.62],[.64,.88,.82],[.57,.85,1.12],[.51,.84,.68]])pine(w*x,h*y,z);
+      // Ballast with stone texture, sleepers and steel railheads.
+      both(5,'#688b7c55',83);
+      both(1,'#9caea8',80);
+      both(0,'#c0cac5',75);
+      for(let i=0;i<3600;i++){
+        const x=rand()*w,branch=x>fork && rand()>.5;
+        const y=yAt(x,branch)+(rand()-.5)*74*s;
+        oval(x,y,(.7+rand()*2)*s,(.5+rand())*s,rand()<.54?'#596d7852':'#fffef9ae');
       }
-
-      function line(x1, y1, x2, y2, color, weight) {
-        chart.beginPath();
-        chart.moveTo(x1, y1);
-        chart.lineTo(x2, y2);
-        stroke(color, weight);
+      for(let x=-10;x<w+10;x+=16*s){
+        const top=yAt(x),bottom=yAt(x,true);
+        const tie=(y1,y2)=>{
+          for(const [delta,paint,width] of [[3,'#536366',7],[0,'#887365',7],[-1.5,'#baa998',3]])
+            line([[x-6*s,y1+delta*s],[x+6*s,y2+delta*s]],paint,width*s);
+        };
+        if(bottom-top<56*s)tie(top-28*s,bottom+28*s);
+        else {tie(top-28*s,top+28*s);tie(bottom-28*s,bottom+28*s)}
       }
-
-      function node(x, y, radius, border, fill) {
-        chart.beginPath();
-        chart.arc(x, y, radius, 0, 2 * Math.PI);
-        chart.fillStyle = fill;
-        chart.fill();
-        stroke(border, 1.7);
+      for(const off of [-15,15]){
+        both(off+2,'#2c424e',6.7);
+        both(off,'#586e7a',6);
+        both(off-1,'#f3f8f9',3.4);
       }
-
-      const gridStep = compact ? 23 : 29;
-      for (let x = left; x <= right; x += gridStep) line(x, 0, x, height, '#254454', 1);
-      for (let y = 16; y < height; y += gridStep) line(left, y, right, y, '#254454', 1);
-
-      if (active) {
-        path(active, left);
-        stroke(latestReading.confirmed ? '#285251' : '#4a453f', 18);
+      if(active){
+        const path=[];
+        for(let x=-5;x<w+7;x+=2)path.push([x,yAt(x,active==='diverging')]);
+        line(path,'#ffffffb5',11*s);
+        line(path,signal,7*s,confirmed?[]:[14*s,7*s]);
+        if(confirmed)for(const x of [w*.18,w*.61,w*.91]){
+          const y=yAt(x,active==='diverging');
+          c.save(); c.translate(x,y); c.rotate(Math.atan((yAt(x+1,active==='diverging')-y)));
+          line([[-4*s,-4*s],[2*s,0],[-4*s,4*s]],'white',2.5*s); c.restore();
+        }
       }
-
-      for (let x = left + 12; x < right - 5; x += 13) {
-        line(x, throughY - 9, x, throughY + 9, '#557788', 2.3);
+      // A rod and an ochre housing mark the simulated end position detector.
+      const bx=fork-4*s, by=yAt(fork)-46*s;
+      c.save(); c.translate(bx,by); c.scale(s,s); c.transform(1,-.45*h/w,.15,1,0,0);
+      for(const x of [-10,10]){
+        line([[x,3],[x,34]],'#34434c',5);
+        line([[x,3],[x,34]],'#c3d1da',2);
       }
-      for (let x = fork + 13; x < right - 5; x += 13) {
-        const t = Math.min((x - fork) / span, 1);
-        const y = throughY + (branchY - throughY) * t * t * (3 - 2 * t);
-        if (y - throughY < 20) continue;
-        const angle = Math.atan(6 * (branchY - throughY) * t * (1 - t) / span);
-        const dx = 9 * Math.sin(angle);
-        const dy = 9 * Math.cos(angle);
-        line(x + dx, y - dy, x - dx, y + dy, '#557788', 2.3);
+      c.fillStyle='#273b49'; c.fillRect(-25,-8,50,23);
+      c.fillStyle='#a06413'; c.fillRect(-22,-11,44,20);
+      c.fillStyle='#ffbe32'; c.fillRect(-22,-13,44,17);
+      c.fillStyle='#ffe788'; c.fillRect(-22,-13,44,3);
+      for(let x=-17;x<-3;x+=4)c.fillRect(x,-8,1.7,9);
+      c.fillStyle='#5a4d37'; c.fillRect(6,-8,11,8);
+      c.restore();
+      const anchor=elements.canvas.parentElement.querySelector('.detector');
+      line([[anchor.offsetLeft,anchor.offsetTop],[anchor.offsetLeft,by-25*s],[bx,by-25*s],[bx,by-8*s]],'#233e53',1.5);
+      oval(bx,by-8*s,4,4,'#fff'); oval(bx,by-8*s,2.6,2.6,'#26384c');
+      function label(branch,text){
+        const selected=active===(branch?'diverging':'straight');
+        c.font='600 '+(small?11:14)+'px "Segoe UI", sans-serif';
+        const bw=c.measureText(text).width+22, bh=small?23:29;
+        const x=w-bw-(small?9:24),y=yAt(branch ? x : w-bw*.38,branch)-37*s-bh;
+        c.fillStyle=selected?signal:'#f7fbfd';
+        c.beginPath(); c.roundRect(x,y,bw,bh,7); c.fill();
+        c.fillStyle=selected?'#fff':'#2b4356';
+        c.textBaseline='middle'; c.fillText(text,x+11,y+bh/2-1);
       }
-      for (const offset of [-5, 5]) {
-        path('straight', left, offset);
-        stroke('#8aa7b6', 1.5);
-        path('diverging', fork, offset);
-        stroke('#8aa7b6', 1.5);
-      }
-
-      if (active) {
-        path(active, left);
-        stroke(signal, 3, latestReading.confirmed ? [] : [7, 6]);
-      }
-
-      for (const [route, y] of [['straight', throughY], ['diverging', branchY]]) {
-        node(right, y, 4, active === route ? signal : '#8aa7b6', '#123044');
-      }
-      node(left, throughY, 4, active ? signal : '#8aa7b6', '#123044');
-      node(fork, throughY, 7, active ? signal : '#8aa7b6', '#123044');
-      if (active) node(fork, throughY, 2, signal, signal);
-
-      chart.font = `600 ${compact ? 12 : 14}px Bahnschrift, "Segoe UI", sans-serif`;
-      chart.textAlign = 'right';
-      chart.fillStyle = active === 'straight' ? signal : '#d1e1e8';
-      chart.fillText('Прямой путь', right, throughY - 20);
-      chart.fillStyle = active === 'diverging' ? signal : '#d1e1e8';
-      chart.fillText('Боковой путь', right, branchY - 20);
-      chart.fillStyle = '#d1e1e8';
-      chart.textAlign = 'left';
-      chart.fillText('Подход', left, throughY - 20);
+      label(false,'Прямой путь'); label(true,'Боковой путь');
+      const fade=c.createLinearGradient(0,h-56,0,h);
+      fade.addColorStop(0,'#e6f3f000');fade.addColorStop(.55,'#e6f3f0ed');fade.addColorStop(1,'#e6f3f0');
+      c.fillStyle=fade;c.fillRect(0,h-56,w,56);
     }
 
     function updateControls() {
@@ -634,6 +707,7 @@
 
     function showTrace(trace) {
       lastTrace = trace;
+      updateLab(trace);
       traceElements.route.textContent = trace ? `${routes[trace.command.route]} маршрут` : 'Пока без команд';
       traceElements.command.textContent = trace ? timeFormat.format(new Date(trace.command.time)) : '—';
       traceElements.moving.textContent = trace?.moving ? timeFormat.format(new Date(trace.moving.time)) : '—';
@@ -655,7 +729,7 @@
         reading = { title: 'Телеметрия недоступна', detail: lastPosition, tone: 'error' };
         linkStatus = stand.lastSeen ? 'Контроллер не на связи' : 'Ожидание контроллера';
       } else {
-        reading = readings[stand.currentValue] || { title: 'Положение неизвестно', detail: lastPosition, tone: 'neutral' };
+        reading = readings[stand.currentValue] || { title: 'Положение неизвестно', detail: lastPosition + '. Выбери маршрут для проверки.', tone: 'neutral' };
         linkStatus = 'Контроллер на связи';
       }
       renderReading(reading);
@@ -748,7 +822,7 @@
           showTrace(localTrace);
           localTrace.moving = await publish(`moving_${route}`);
           showTrace(localTrace);
-          const delay = fault ? 1750 : 950;
+          const delay = fault ? 3000 : 950;
           await new Promise(resolve => setTimeout(resolve, delay));
           const sample = await publish(fault ? `unconfirmed_${route}` : route);
           localTrace.result = {
@@ -804,6 +878,138 @@
       query.points.hidden = !points.length;
     }
 
+function historyRequest(startTime, endTime, orderByTime='ASCENDING') {
+      return {
+        workspaceId, entityId:property.entityId, componentName:property.componentName,
+        selectedProperties:[property.propertyName], startTime, endTime, orderByTime, maxResults:25
+      };
+    }
+
+    async function readProperty(request) {
+      if (useStand) return standRequest('/api/history', request);
+      const samples=await transport.readHistory(request);
+      return {propertyValues:[{
+        entityPropertyReference:property,
+        values:samples.map(sample=>({time:sample.time,value:{stringValue:sample.value}}))
+      }]};
+    }
+
+    const lab = {
+      guide:document.querySelector('#lab-guide'), run:document.querySelector('#run-lab'),
+      start:document.querySelector('#start-lab'), output:document.querySelector('#lab-output'),
+      caption:document.querySelector('#lab-caption'), rows:document.querySelector('#comparisons'),
+      conclusion:document.querySelector('#conclusion'), json:document.querySelector('#protocol'),
+      save:document.querySelector('#download')
+    };
+    let labVersion=0;
+
+    function updateLab(trace) {
+      labVersion++;
+      lab.output.hidden=lab.save.hidden=true;
+      lab.json.textContent='';
+      const valid=trace?.moving && ['confirmed','unconfirmed'].includes(trace.result?.kind)
+        && Date.parse(trace.moving.time)<Date.parse(trace.result.time);
+      lab.run.disabled=!valid;
+      lab.start.hidden=Boolean(valid);
+      lab.guide.textContent=valid
+        ? 'Данные готовы. '+routes[trace.command.route]+' маршрут, '+eventTitles[trace.result.kind].toLowerCase()+'.'
+        : trace && !trace.result ? 'Дождись окончания перевода.'
+        : 'Задай маршрут на схеме. Для сравнения нужны два события одной команды — начало движения и итог.';
+    }
+
+    function describePoints(points) {
+      if (!points.length) return 'Нет событий';
+      return points.map(point=>{
+        const state=readings[point.value.stringValue];
+        return state?.confirmed?'Сигнал':state?.tone==='warning'?'Движение':
+          state?.tone==='error'?'Тайм-аут':point.value.stringValue;
+      }).join(' → ');
+    }
+
+    function displayTrial(trial) {
+      const row=lab.rows.insertRow();
+      row.classList.toggle('difference',!trial.matchesSample);
+      function cell(title,detail) {
+        const item=row.insertCell();
+        item.textContent=title;
+        const note=document.createElement('small');
+        note.textContent=detail;
+        item.append(note);
+      }
+      cell(trial.label,timeFormat.format(new Date(trial.request.startTime)));
+      for (const points of [trial.response.propertyValues[0].values,trial.predictedFromSample]) {
+        cell(describePoints(points),'Точек — '+points.length);
+      }
+    }
+
+    async function runLab() {
+      if (lab.run.disabled) return;
+      const version=labVersion;
+      const {command,moving,result}=lastTrace;
+      const events=[moving,result].map(e=>({time:e.time,value:{stringValue:e.value}}));
+      const first=Date.parse(moving.time), last=Date.parse(result.time);
+      const windows=[['За 1 мс до движения',first-1],['Начало движения',first],['Момент итога',last]];
+      lab.run.disabled=true;
+      lab.guide.textContent='Читаем три интервала для одной команды…';
+      lab.output.hidden=lab.save.hidden=true;
+      const trials=[];
+      try {
+        for(const [label,t] of windows) {
+          const request=historyRequest(new Date(t).toISOString(),result.time);
+          const response=await readProperty(request);
+          if(version!==labVersion)return;
+          const series=response.propertyValues?.[0];
+          if(response.propertyValues?.length!==1 || !Array.isArray(series?.values)
+            || !series.values.every(p=>typeof p?.value?.stringValue==='string' && Number.isFinite(Date.parse(p.time)))) {
+            throw new Error('Неверная структура ответа истории.');
+          }
+          const timesMatch=(a,b)=>a.length===b.length && a.every((p,i)=>
+            p.time===b[i].time && p.value.stringValue===b[i].value.stringValue);
+          const predictedFromSample=events.filter(p=>Date.parse(p.time)>t && Date.parse(p.time)<=last);
+          const expectedLocal=events.filter(p=>Date.parse(p.time)>=t && Date.parse(p.time)<=last);
+          const addressMatches=Object.keys(property).every(key=>series.entityPropertyReference?.[key]===property[key]);
+          trials.push({label,request,response,predictedFromSample,expectedLocal,addressMatches,
+            matchesLocal:addressMatches && timesMatch(series.values,expectedLocal),
+            matchesSample:addressMatches && timesMatch(series.values,predictedFromSample)});
+        }
+        const consistent=trials.every(x=>x.matchesLocal) && trials[0].matchesSample && !trials[1].matchesSample && !trials[2].matchesSample;
+        const conclusion=consistent
+          ? 'Гипотеза подтвердилась для этого перевода. В контрольной выборке по две точки. Если начать ровно с движения, стенд сохраняет обе точки, а правило коннектора оставляет только итог. Если начало и конец совпадают с итогом, стенд возвращает одну точку, а по правилу коннектора выборка пуста.'
+          : 'Полученные данные расходятся с ожидаемыми для стенда. Проверь адрес, время и значения в протоколе. Вывод о границах по этому прогону делать нельзя.';
+        const report={
+          recordedAt:new Date().toISOString(),source:useStand?'POST /api/history (SQLite)':'Browser simulation',
+          awsCalled:false, sample:document.querySelector('#connector-source').href,
+          sampleRule:'start < time <= end',localRule:'start <= time <= end',
+          command,events,trials,conclusion
+        };
+        lab.rows.replaceChildren();
+        trials.forEach(displayTrial);
+        lab.caption.textContent=routes[command.route]+' маршрут. '+(result.kind==='confirmed'?'Сигнал подтверждения':'Тайм-аут')+' в '+timeFormat.format(new Date(last))+'.';
+        lab.conclusion.textContent=conclusion;
+        document.querySelector('#implication').hidden=!consistent;
+        lab.json.textContent=JSON.stringify(report,null,2);
+        lab.guide.textContent=useStand?'Получены ответы сервера на Raspberry Pi.':'Источник данных — симулятор в памяти браузера.';
+        lab.output.hidden=lab.save.hidden=false;
+      } catch(error) {
+        if(version===labVersion)lab.guide.textContent='Проверка не завершена. '+error.message+' Повтори запрос.';
+      } finally {
+        if(version===labVersion)lab.run.disabled=false;
+      }
+    }
+    lab.run.addEventListener('click',runLab);
+    lab.save.addEventListener('click',()=>{
+      const url=URL.createObjectURL(new Blob([lab.json.textContent],{type:'application/json'}));
+      const a=document.createElement('a');
+      a.href=url;
+      a.download='turnout-01-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),5000);
+    });
+    document.querySelector('.detector').addEventListener('click',()=>{
+      document.querySelector('#sensor-info').open=true;
+    });
+    updateLab(null);
+
     async function runHistoryQuery() {
       if (queryBusy || !query.form.reportValidity()) return;
       const start = new Date(query.start.value);
@@ -816,16 +1022,7 @@
         showQueryPoints([]);
         return;
       }
-      const request = {
-        workspaceId,
-        entityId: property.entityId,
-        componentName: property.componentName,
-        selectedProperties: [property.propertyName],
-        startTime: start.toISOString(),
-        endTime: end.toISOString(),
-        orderByTime: query.order.value,
-        maxResults: 25
-      };
+      const request = historyRequest(start.toISOString(),end.toISOString(),query.order.value);
       queryBusy = true;
       updateQueryControls();
       query.status.dataset.tone = '';
@@ -834,12 +1031,7 @@
       query.response.textContent = 'Ожидание ответа';
       showQueryPoints([]);
       try {
-        const result = useStand ? await standRequest('/api/history', request) : {
-          propertyValues: [{
-            entityPropertyReference: property,
-            values: (await transport.readHistory(request)).map(sample => ({ time: sample.time, value: { stringValue: sample.value } }))
-          }]
-        };
+        const result = await readProperty(request);
         const points = result.propertyValues[0].values;
         query.response.textContent = JSON.stringify(result, null, 2);
         showQueryPoints(points);
