@@ -98,6 +98,10 @@
     .roles > div:not(:last-child)::after { content: ''; position: absolute; top: -4px; right: -11px; width: 6px; height: 6px; border: solid #52798e; border-width: 2px 2px 0 0; transform: rotate(45deg); }
     .roles dt { margin-bottom: 4px; font-size: .91rem; font-weight: 700; }
     .roles dd { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.42; max-width: 37ch; }
+    .role-analogue { display: block; margin-top: 6px; color: var(--ink); }
+    .sensor-note { margin-top: 14px; padding: 11px 14px; border-left: 3px solid #52798e; background: #e1ebf0; }
+    .sensor-note h3 { font-size: 1rem; }
+    .sensor-note p { max-width: 78ch; margin-top: 4px; color: var(--muted); font-size: .83rem; line-height: 1.5; }
 
     .history { margin-top: 27px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
     .history .card-head { padding-block: 12px; }
@@ -243,12 +247,16 @@
     </div>
 
     <section class="signal-chain" aria-labelledby="chain-title">
-      <h2 id="chain-title">Как проходит команда</h2>
+      <h2 id="chain-title">Роли на стенде и на железной дороге</h2>
       <dl class="roles">
-        <div><dt>Браузер</dt><dd>Отправляет команду по HTTP и показывает состояние стрелки.</dd></div>
-        <div><dt>Raspberry Pi 4</dt><dd>Передаёт команду по USB, следит за связью и записывает события в SQLite.</dd></div>
-        <div><dt>Piranha Uno</dt><dd>Имитирует перевод стрелки, отправляет подтверждение и подаёт сигнал связи.</dd></div>
+        <div><dt>Браузер</dt><dd>Запускает учебный перевод и показывает состояние стрелки.<span class="role-analogue">В реальной системе для наблюдения служит <strong>экран мониторинга</strong>.</span></dd></div>
+        <div><dt>Raspberry Pi 4</dt><dd>Обменивается данными по USB и ведёт журнал в SQLite.<span class="role-analogue">На линии данные собирает <strong>шлюз телеметрии</strong>, а хранит <strong>сервер мониторинга</strong>.</span></dd></div>
+        <div><dt>Piranha Uno</dt><dd>Программно генерирует начало перевода, подтверждение и <code>HEARTBEAT</code>.<span class="role-analogue">На линии сигналы положения передаёт <strong>аппаратура контроля стрелки</strong>.</span></dd></div>
       </dl>
+      <aside class="sensor-note" aria-labelledby="sensor-title">
+        <h3 id="sensor-title">Где находится датчик положения?</h3>
+        <p>На реальной стрелке привод перемещает остряки, а устройства контроля фиксируют их конечное положение. В стенде Piranha Uno имитирует показания этих устройств. ESP32 мог бы выполнять ту же роль. <a href="https://www.voestalpine.com/railway-systems/en/products/ah950-point-machine/" target="_blank" rel="noopener">Пример привода с контролем положения</a></p>
+      </aside>
     </section>
 
     <section class="history" aria-labelledby="history-title">
@@ -274,7 +282,7 @@
         <article class="explain">
           <h3>Откуда берётся состояние</h3>
           <ol>
-            <li><strong>Команда.</strong> Браузер отправляет маршрут на Pi. Контроллер по USB сообщает о начале перевода и подтверждает положение.</li>
+            <li><strong>Команда на стенде.</strong> Браузер передаёт Pi запрос на виртуальный перевод. На реальной линии стрелками управляет система сигнализации и централизации, а экран мониторинга показывает поступившее состояние.</li>
             <li><strong>Нет подтверждения.</strong> Если контроллер продолжает присылать <code>HEARTBEAT</code>, но результата нет 3 секунды, Pi записывает, что положение не подтверждено.</li>
             <li><strong>Потеря связи.</strong> При отключении USB или после 2,5 секунды без <code>HEARTBEAT</code> Pi показывает время последнего подтверждения. Текущее положение считается неизвестным.</li>
           </ol>
